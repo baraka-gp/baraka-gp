@@ -192,6 +192,48 @@ exports.createConnectOnboardingLink = onCall({ secrets: [stripeSecretKey], regio
   }
 });
 
+// Variante HTTP (onRequest + redirection 302) de createConnectOnboardingLink
+// ci-dessus : l'appel via le SDK Firebase (httpsCallable) échouait de façon
+// reproductible côté client ("Not a valid URL") sans jamais atteindre cette
+// fonction (confirmé via les journaux, vides) — un bug propre au transport
+// callable dans la WebView de l'appli, pas à cette fonction elle-même. Cette
+// version évite complètement ce transport : navigation HTTP directe
+// (location.href), vérification du jeton à la main, puis redirection.
+exports.createConnectOnboardingLinkHttp = onRequest({ secrets: [stripeSecretKey], region: REGION, cors: true }, async (req, res) => {
+  const idToken = req.query.token;
+  if (!idToken) { res.status(400).send('Jeton manquant'); return; }
+  let decoded;
+  try {
+    decoded = await admin.auth().verifyIdToken(String(idToken));
+  } catch (err) {
+    res.status(401).send('Jeton invalide : ' + err.message);
+    return;
+  }
+  const phone = cleanPhone(req.query.phone);
+  if (!phone) { res.status(400).send('Numéro manquant'); return; }
+  const name = req.query.name;
+  const email = req.query.email;
+  const phoneE164 = req.query.phoneE164 || decoded.phone_number || undefined;
+
+  try {
+    const stripe = getStripe();
+    const accountId = await getOrCreateExpressAccount(stripe, phone, name, email, phoneE164);
+
+    const origin = req.query.origin || 'https://baraka-gp.github.io/baraka-gp';
+    const accountLink = await stripe.accountLinks.create({
+      account: accountId,
+      refresh_url: `${origin}/index.html?stripe=refresh`,
+      return_url: `${origin}/index.html?stripe=return`,
+      type: 'account_onboarding',
+    });
+
+    res.redirect(302, accountLink.url);
+  } catch (err) {
+    console.error('createConnectOnboardingLinkHttp a échoué pour', phone, ':', err.message);
+    res.status(500).send('Erreur : ' + err.message);
+  }
+});
+
 // Jeton pour afficher le formulaire Stripe directement dans la page (composant
 // intégré "account onboarding"), sans rediriger hors de l'appli.
 exports.createAccountSession = onCall({ secrets: [stripeSecretKey], region: REGION }, async (request) => {

@@ -3034,30 +3034,33 @@ async function submitPayment(){
 async function setupPayoutAccount(){
   if(!me) return;
   showToast("Préparation de la configuration...");
-  // Force un jeton d'authentification frais avant cet appel précis : un
-  // jeton périmé/pas encore prêt ne provoque pas toujours l'erreur claire
-  // "functions/unauthenticated" attendue — parfois l'appel échoue plus tôt,
-  // sans jamais atteindre nos Cloud Functions (confirmé via les logs
-  // serveur, vides), avec un message générique du SDK ("Not a valid URL").
-  if(auth.currentUser){
-    try{ await auth.currentUser.getIdToken(true); }catch(e){}
-  }
-  let result;
+  // L'appel via le SDK Firebase (httpsCallable, createConnectOnboardingLink)
+  // échouait de façon reproductible ("Not a valid URL") sans jamais
+  // atteindre nos Cloud Functions (confirmé via les journaux, vides, par
+  // deux méthodes indépendantes) — ni le jeton d'authentification ni App
+  // Check n'expliquaient ça. On contourne donc entièrement ce transport :
+  // navigation HTTP directe vers une variante onRequest de la même
+  // fonction (createConnectOnboardingLinkHttp), qui vérifie le jeton
+  // elle-même et redirige (302) vers Stripe.
+  if(!auth.currentUser){ showToast("Session expirée, merci de vous reconnecter"); return; }
+  let idToken;
   try{
-    const origin=location.href.replace(/index\.html.*$/, '').replace(/\/$/, '');
-    result=await callCloudFn('createConnectOnboardingLink', {phone: me.phone, name: me.name, email: me.email, phoneE164: me.phoneE164, origin});
+    idToken=await auth.currentUser.getIdToken(true);
   }catch(e){
-    showToast("Impossible d'ouvrir la configuration (appel serveur) : "+((e&&(e.message||e.code))||'erreur inconnue'));
+    showToast("Impossible d'ouvrir la configuration (jeton) : "+((e&&(e.message||e.code))||'erreur inconnue'));
     return;
   }
-  // Séparé du bloc ci-dessus : si l'appel serveur a bien réussi mais que
-  // location.href=... échoue (ex. URL vide/invalide), le diagnostic doit
-  // pointer vers la navigation, pas vers l'appel serveur lui-même — sinon
-  // impossible de savoir lequel des deux a vraiment échoué.
-  const url=result && result.data && result.data.url;
-  if(!url){ showToast("Impossible d'ouvrir la configuration : réponse serveur invalide (pas d'URL)"); return; }
+  const origin=location.href.replace(/index\.html.*$/, '').replace(/\/$/, '');
+  const params=new URLSearchParams({
+    token: idToken,
+    phone: me.phone||'',
+    name: me.name||'',
+    email: me.email||'',
+    phoneE164: me.phoneE164||'',
+    origin,
+  });
   try{
-    location.href=url;
+    location.href='https://europe-west1-baraka-gp.cloudfunctions.net/createConnectOnboardingLinkHttp?'+params.toString();
   }catch(e){
     showToast("Impossible d'ouvrir la configuration (navigation) : "+((e&&(e.message||e.code))||'erreur inconnue'));
   }
