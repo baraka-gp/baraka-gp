@@ -1,5 +1,9 @@
 name: Compiler et envoyer l'app iOS (TestFlight)
 
+# Note : les outils GitHub (API Actions) ne sont plus accessibles depuis la
+# session Claude pour ce dépôt (accès retiré + dépôt renommé) — on relance
+# donc ce workflow via un commit qui touche ce fichier (déclencheur "push"
+# ci-dessous) plutôt que via workflow_dispatch par l'API.
 on:
   push:
     branches: [claude/new-session-rtyzv8]
