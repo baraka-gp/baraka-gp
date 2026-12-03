@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// Variable séparée (plutôt qu'inline) : "versionCode (expr).toInteger()" est
+// ambigu en Groovy — risque d'appeler toInteger() sur le retour (null) du
+// setter versionCode(...) au lieu de sur l'expression elle-même, d'où
+// l'échec de build "Value is null" rencontré avec la version inline.
+def androidVersionCode = (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInteger()
+
 android {
     namespace = "com.barakagp.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -9,7 +15,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Le Play Store exige un versionCode strictement croissant à chaque
         // envoi — fourni par la CI (numéro de run), comme le build iOS.
-        versionCode (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInteger()
+        versionCode androidVersionCode
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
