@@ -1,5 +1,6 @@
 name: Compiler et envoyer l'app Android (Play Store)
 
+# Relance : les 5 secrets (keystore + Play Console) viennent d'être ajoutés.
 on:
   push:
     branches: [claude/new-session-rtyzv8]
