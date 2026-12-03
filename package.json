@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build:www": "mkdir -p www/icons www/images && cp index.html manifest.json firebase-messaging-sw.js cgu.html confidentialite.html mentions-legales.html www/ && cp icons/*.png www/icons/ && cp images/*.png www/images/",
-    "ios:sync": "npm run build:www && npx cap sync ios"
+    "ios:sync": "npm run build:www && npx cap sync ios",
+    "android:sync": "npm run build:www && npx cap sync android"
   },
   "repository": {
     "type": "git",
@@ -20,6 +21,7 @@
   },
   "homepage": "https://github.com/laminecamara251005-wq/baraka-gp#readme",
   "devDependencies": {
+    "@capacitor/android": "^8.6.3",
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^8.6.0",
     "@capacitor/core": "^8.6.0",

@@ -1,0 +1,59 @@
+name: Compiler et envoyer l'app Android (Play Store)
+
+on:
+  push:
+    branches: [claude/new-session-rtyzv8]
+    paths:
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Java 21 (requis par Gradle/Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Installer les dépendances npm (Capacitor)
+        run: npm ci
+
+      - name: Préparer les fichiers web et synchroniser le projet Android
+        run: npm run android:sync
+
+      - name: Décoder la clé de signature
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/baraka-gp-upload.keystore
+
+      - name: Compiler le bundle signé (AAB)
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: app/baraka-gp-upload.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # Le Play Store exige un versionCode strictement croissant à chaque
+          # envoi — on réutilise le numéro de run, comme pour l'iOS.
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew bundleRelease
+
+      - name: Envoyer sur Google Play (piste "internal")
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.barakagp.app
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
