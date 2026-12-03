@@ -219,7 +219,16 @@ exports.createConnectOnboardingLinkHttp = onRequest({ secrets: [stripeSecretKey]
     const stripe = getStripe();
     const accountId = await getOrCreateExpressAccount(stripe, phone, name, email, phoneE164);
 
-    const origin = req.query.origin || 'https://baraka-gp.github.io/baraka-gp';
+    // Ignore volontairement req.query.origin : dans l'appli native, il vaut
+    // "capacitor://localhost" (calculé depuis location.href côté client),
+    // un schéma que Stripe rejette pour refresh_url/return_url avec
+    // exactement l'erreur "Not a valid URL" — la vraie cause de ce bug,
+    // repérée en recevant enfin la réponse brute du serveur (via la
+    // redirection HTTP directe ci-dessus, plutôt que masquée par le SDK
+    // callable). On utilise donc toujours l'URL web (GitHub Pages), valide
+    // dans tous les cas, l'utilisateur étant de toute façon redirigé dans
+    // Safari pour cette étape.
+    const origin = 'https://baraka-gp.github.io/baraka-gp';
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
       refresh_url: `${origin}/index.html?stripe=refresh`,
