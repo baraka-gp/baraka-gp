@@ -54,6 +54,18 @@ jobs:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew bundleRelease
 
+      # Toujours exécuté (même si l'envoi Google Play ci-dessous échoue) :
+      # permet de télécharger le fichier compilé pour un premier envoi
+      # manuel via le site Play Console, requis par Google avant que les
+      # envois automatiques par API ne fonctionnent sur une app toute neuve.
+      - name: Rendre le bundle (AAB) téléchargeable
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baraka-gp-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: ignore
+
       - name: Envoyer sur Google Play (piste "internal")
         uses: r0adkll/upload-google-play@v1
         with:
