@@ -41,7 +41,11 @@ jobs:
       - name: Compiler le bundle signé (AAB)
         working-directory: android
         env:
-          ANDROID_KEYSTORE_PATH: app/baraka-gp-upload.keystore
+          # Chemin absolu : dans app/build.gradle, file(ksPath) se résout par
+          # rapport au dossier du module "app", pas à la racine "android" —
+          # un chemin relatif "app/..." pointait donc vers "android/app/app/...",
+          # un fichier inexistant ("introuvable pour signing config 'release'").
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/app/baraka-gp-upload.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
