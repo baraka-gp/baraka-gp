@@ -4,7 +4,7 @@ name: Compiler et envoyer l'app iOS (TestFlight)
 # session Claude pour ce dépôt (accès retiré + dépôt renommé) — on relance
 # donc ce workflow via un commit qui touche ce fichier (déclencheur "push"
 # ci-dessous) plutôt que via workflow_dispatch par l'API.
-# (relance : bouton paiement via redirection HTTP directe)
+# (relance : app passée en iPhone uniquement, retrait exigence capture iPad)
 on:
   push:
     branches: [claude/new-session-rtyzv8]
