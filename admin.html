@@ -417,7 +417,7 @@ function renderAdminProfiles(){
     <div class="admin-card">
       <span class="type-pill profile">👤 IDENTITÉ</span>
       ${blockedPhones[phone]?'<span class="type-pill" style="background:var(--red-soft);color:var(--red);">⛔ Bloqué</span>':''}<br>
-      <b>${esc(p.name)}</b><br><span style="color:var(--ink-soft);font-size:12.5px;">📱 ${esc(p.phone)}</span>
+      <b>${p.name?esc(p.name):'<i style="color:var(--ink-soft);">(sans nom)</i>'}</b><br><span style="color:var(--ink-soft);font-size:12.5px;">📱 ${esc(p.phone||phone)}</span>
       ${p.ratingCount?`<div style="font-size:12px;margin-top:4px;">⭐ Comme voyageur : ${(p.ratingSum/p.ratingCount).toFixed(1)}/5 (${p.ratingCount} avis)
         <button class="btn-reject" style="padding:2px 8px;font-size:11.5px;margin-left:6px;" onclick="resetGpRating('${phone}')">Réinitialiser la note</button></div>`:''}
       ${p.clientRatingCount?`<div style="font-size:12px;margin-top:2px;">⭐ Comme client : ${(p.clientRatingSum/p.clientRatingCount).toFixed(1)}/5 (${p.clientRatingCount} avis)
