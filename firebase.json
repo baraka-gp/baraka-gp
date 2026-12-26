@@ -12,6 +12,8 @@
       "firebase.json",
       "firestore.rules",
       "functions/**",
+      "android/**",
+      "ios/**",
       "**/.*"
     ]
   }
