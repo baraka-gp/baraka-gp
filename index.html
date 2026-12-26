@@ -535,6 +535,20 @@
       </div>
       <div class="hint">Donnez une fourchette large si vous n'êtes pas sûr : les imprévus sont fréquents sur la route.</div>
       <label>Kg disponibles</label><input type="number" id="cKg" placeholder="Ex. 20" min="1">
+      <label>Récupération des colis</label>
+      <div class="toggle-row">
+        <div class="toggle-opt active" id="cPickupModeHomeBtn" onclick="setCarPickupMode('home')">À domicile</div>
+        <div class="toggle-opt" id="cPickupModePointBtn" onclick="setCarPickupMode('point')">Point fixe</div>
+      </div>
+      <div class="hint" id="cPickupModeHint">Vous irez chercher chaque colis chez l'expéditeur.</div>
+      <div id="cPickupPointBox" style="display:none;">
+        <label>Lieu de collecte des colis</label>
+        <input type="text" id="cPickupPoint" placeholder="Ex. Gare de Lyon, Paris">
+        <div class="hint">Tous les clients viendront déposer leur colis à cette adresse.</div>
+      </div>
+      <label>Lieu de remise à l'arrivée</label>
+      <input type="text" id="cDropoffPoint" placeholder="Ex. Marché Capitale, Nouakchott">
+      <div class="hint">Tous les destinataires viendront récupérer leur colis à cette adresse.</div>
       <div class="rules-box">
         <div class="rules-title"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.79 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/></svg>Engagement du chauffeur</div>
         <p style="font-size:13px;margin:0;color:var(--ink);">Je transporte uniquement des colis vérifiés sans les ouvrir, et je confirme la remise au destinataire.</p>
@@ -636,7 +650,7 @@
     <div class="hint">Conseil : écrivez vos deux prénoms sur le colis, avec votre identifiant Baraka GP (visible dans « Mes points ») plutôt que votre numéro.</div>
 
     <div class="order-section-title">📍 Prise en charge du colis</div>
-    <div class="hint">Le lieu de RDV sera suggéré automatiquement à l'acceptation du voyageur (selon vos positions), ou proposé par lui si ce n'est pas possible.</div>
+    <div id="orderPickupSection"></div>
 
     <div class="order-section-title">✅ Vérifications</div>
     <div class="rules-box">
@@ -2374,8 +2388,13 @@ async function publishCarListing(){
     const arrivalFrom=document.getElementById('cArrivalFrom').value;
     const arrivalTo=document.getElementById('cArrivalTo').value;
     const kg=document.getElementById('cKg').value;
+    const pickupMode=carPickupMode;
+    const pickupPoint=pickupMode==='point' ? document.getElementById('cPickupPoint').value.trim() : null;
+    const dropoffPoint=document.getElementById('cDropoffPoint').value.trim();
 
     if(!name||!phone||!from||!to||!kg||!date||!arrivalFrom||!arrivalTo){ showToast("Merci de remplir tous les champs, y compris la fourchette d'arrivée estimée"); return; }
+    if(pickupMode==='point' && !pickupPoint){ showToast("Merci d'indiquer le lieu de collecte des colis"); return; }
+    if(!dropoffPoint){ showToast("Merci d'indiquer le lieu de remise à l'arrivée"); return; }
     if(date<todayDateStr()){ showToast("Cette date est déjà passée, choisissez une date à venir"); return; }
     if(arrivalFrom<date){ showToast("La date d'arrivée ne peut pas être avant la date de départ"); return; }
     if(arrivalTo<arrivalFrom){ showToast("La fin de la fourchette doit être après le début"); return; }
@@ -2401,11 +2420,12 @@ async function publishCarListing(){
     if(!document.getElementById('cAcceptAll').checked){ showToast("Merci de cocher la case d'engagement"); return; }
 
     showToast("Envoi en cours...");
-    listings.push({id:Date.now().toString(),type:'car',phone,from,to,country,date,arrivalDateFrom:arrivalFrom,arrivalDateTo:arrivalTo,arrivalDateTime:arrivalTo,kg:parseInt(kg),price:CAR_PRICE_PER_KG});
+    listings.push({id:Date.now().toString(),type:'car',phone,from,to,country,date,arrivalDateFrom:arrivalFrom,arrivalDateTo:arrivalTo,arrivalDateTime:arrivalTo,kg:parseInt(kg),price:CAR_PRICE_PER_KG,pickupMode,pickupPoint,dropoffPoint});
     await saveListings();
     showToast(hasProfile?"Trajet publié !":"Trajet publié ! Identité en attente de vérification 🙏");
 
-    ['cFrom','cTo','cDate','cArrivalFrom','cArrivalTo','cKg','cId'].forEach(id=>document.getElementById(id).value='');
+    ['cFrom','cTo','cDate','cArrivalFrom','cArrivalTo','cKg','cId','cPickupPoint','cDropoffPoint'].forEach(id=>document.getElementById(id).value='');
+    setCarPickupMode('home');
     document.getElementById('cAcceptAll').checked=false;
     ['searchFrom','searchTo'].forEach(id=>document.getElementById(id).value='');
     document.getElementById('searchCountry').value='';
@@ -2611,6 +2631,14 @@ async function createAlert(){
 
 // ---- ORDER MODAL (commander) ----
 let orderPackageType='colis';
+let carPickupMode='home';
+function setCarPickupMode(mode){
+  carPickupMode=mode;
+  document.getElementById('cPickupModeHomeBtn').classList.toggle('active', mode==='home');
+  document.getElementById('cPickupModePointBtn').classList.toggle('active', mode==='point');
+  document.getElementById('cPickupPointBox').style.display = mode==='point' ? 'block' : 'none';
+  document.getElementById('cPickupModeHint').style.display = mode==='home' ? 'block' : 'none';
+}
 function setPackageType(type){
   orderPackageType=type;
   document.getElementById('typeColisBtn').classList.toggle('active', type==='colis');
@@ -2627,6 +2655,16 @@ function openOrderModal(listing){
     document.getElementById('oWeightProof').value='';
     setPackageType('colis');
     document.getElementById('oAcceptAll').checked=false;
+    const pickupBox=document.getElementById('orderPickupSection');
+    if(listing.type==='car'){
+      if(listing.pickupMode==='point'){
+        pickupBox.innerHTML=`<div class="hint">🚗 Le chauffeur récupère tous les colis à : <b>${esc(listing.pickupPoint)}</b></div>`;
+      }else{
+        pickupBox.innerHTML=`<label>Adresse de récupération (chez vous)</label><input type="text" id="oPickupAddress" placeholder="Ex. 12 rue de la Paix, Paris"><div class="hint">Le chauffeur viendra chercher le colis à cette adresse.</div>`;
+      }
+    }else{
+      pickupBox.innerHTML=`<div class="hint">Le lieu de RDV sera suggéré automatiquement à l'acceptation du voyageur (selon vos positions), ou proposé par lui si ce n'est pas possible.</div>`;
+    }
     updateOrderPrice();
     document.getElementById('orderOverlay').classList.add('show');
   });
@@ -2677,6 +2715,15 @@ async function submitOrder(){
     if(!recipientName){ showToast("Merci d'indiquer le nom du destinataire"); return; }
     if(!weightProofFile){ showToast("Merci d'ajouter une photo du colis sur une balance"); return; }
     if(!document.getElementById('oAcceptAll').checked){ showToast("Merci de cocher la case de vérification"); return; }
+    let carPickupLocation='';
+    if(l.type==='car'){
+      if(l.pickupMode==='point'){
+        carPickupLocation=l.pickupPoint;
+      }else{
+        carPickupLocation=document.getElementById('oPickupAddress').value.trim();
+        if(!carPickupLocation){ showToast("Merci d'indiquer l'adresse de récupération"); return; }
+      }
+    }
 
     showToast("Envoi en cours...");
     let weightProof;
@@ -2718,7 +2765,10 @@ async function submitOrder(){
       packageType:orderPackageType,
       kg, weightProof, desc, recipientName,
       priceTotal:total, commission, priceNet:(kg*unitPrice)-commission, discountUsed, freeKgApplied,
-      pickupLocation:'', pickupSuggested:false, pickupTime:'',
+      pickupLocation: l.type==='car' ? carPickupLocation : '',
+      pickupSuggested:false, pickupTime:'',
+      pickupTimeAccepted: l.type==='car',
+      dropoffLocation: l.type==='car' ? l.dropoffPoint : null,
       clientLat:geo?geo.lat:null, clientLng:geo?geo.lng:null, gpLat:null, gpLng:null,
       status:'pending', deliveryCode:null, rating:null, ratingComment:null,
       createdAt:Date.now()
@@ -2870,15 +2920,26 @@ function renderOrderCard(o){
       <div class="progress">${steps.map(s=>`<span class="${s}"></span>`).join('')}</div>
       <div class="progress-labels"><span>${t('progSent','Envoyée')}</span><span>${t('progAccepted','Acceptée')}</span><span>${t('progPaid','Payée')}</span><span>${t('progPickedUp','Prise en charge')}</span><span>${t('progDelivered','Remise')}</span><span>${t('progDone','Terminée')}</span></div>
       ${countdown}
-      ${(o.pickupLocation && o.status!=='completed') ? `
+      ${(o.pickupLocation && o.status!=='completed' && o.status!=='pending') ? `
         <div class="rules-box" style="background:var(--green-pale);margin-top:12px;">
-          <div class="rules-title" style="color:var(--green-pale-ink);"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>${t('pickupLocTitle','Lieu et horaire de prise en charge')}</div>
+          <div class="rules-title" style="color:var(--green-pale-ink);"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>${o.type==='car'?'Lieu de prise en charge':t('pickupLocTitle','Lieu et horaire de prise en charge')}</div>
           <div style="font-size:15px;font-weight:700;color:var(--ink);">${esc(o.pickupLocation)}</div>
-          <div style="font-size:13px;color:var(--ink-soft);margin-top:3px;">🕒 ${fmtDateTime(o.pickupTime)}</div>
+          ${o.type!=='car' ? `<div style="font-size:13px;color:var(--ink-soft);margin-top:3px;">🕒 ${fmtDateTime(o.pickupTime)}</div>` : ''}
           ${!o.pickupTimeAccepted ? `<div style="font-size:12px;color:var(--gold-soft-ink);margin-top:6px;font-weight:600;">⏳ ${ordersRole==='client'?t('waitingYourConfirm','En attente de votre confirmation'):t('waitingClientConfirm','En attente de confirmation du client')}</div>` : ''}
           <div style="display:flex;gap:14px;margin-top:8px;">
             <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.pickupLocation)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--green-pale-ink);text-decoration:underline;display:inline-flex;align-items:center;gap:4px;">${ICON_MAP}Google Maps</a>
             <a href="https://waze.com/ul?q=${encodeURIComponent(o.pickupLocation)}&navigate=yes" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--green-pale-ink);text-decoration:underline;display:inline-flex;align-items:center;gap:4px;">${ICON_CAR}Waze</a>
+          </div>
+        </div>
+      ` : ''}
+      ${(o.type==='car' && o.dropoffLocation && o.status!=='completed' && o.status!=='pending') ? `
+        <div class="rules-box" style="background:var(--green-pale);margin-top:12px;">
+          <div class="rules-title" style="color:var(--green-pale-ink);"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Lieu de remise à l'arrivée</div>
+          <div style="font-size:15px;font-weight:700;color:var(--ink);">${esc(o.dropoffLocation)}</div>
+          <div style="font-size:12.5px;color:var(--ink-soft);margin-top:3px;">${ordersRole==='client' ? "Le destinataire viendra récupérer le colis à cette adresse." : "Vos clients viendront récupérer leur colis à cette adresse."}</div>
+          <div style="display:flex;gap:14px;margin-top:8px;">
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.dropoffLocation)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--green-pale-ink);text-decoration:underline;display:inline-flex;align-items:center;gap:4px;">${ICON_MAP}Google Maps</a>
+            <a href="https://waze.com/ul?q=${encodeURIComponent(o.dropoffLocation)}&navigate=yes" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--green-pale-ink);text-decoration:underline;display:inline-flex;align-items:center;gap:4px;">${ICON_CAR}Waze</a>
           </div>
         </div>
       ` : ''}
@@ -2915,7 +2976,7 @@ function renderOrderActions(o){
     </div>`;
   }
   if(ordersRole==='client' && o.status==='accepted'){
-    if(!o.pickupLocation || !o.pickupTime){
+    if(o.type!=='car' && (!o.pickupLocation || !o.pickupTime)){
       return `<div class="hint" style="margin-top:10px;">${t('travelerAccepted',"Le voyageur a accepté !")} ${o.pickupLocation?t('finalizingPickupTime',"Il finalise l'horaire de prise en charge"):t('proposingPickupLocation',"Il propose le lieu et l'horaire de prise en charge")}${t('youWillBeNotified',', vous serez prévenu(e).')}</div>
         <button class="btn red sm" onclick="respondOrder('${o.id}','cancelled_client')">${t('btnCancelMyOrder','Annuler ma commande')}</button>`;
     }
@@ -2969,7 +3030,7 @@ function renderOrderActions(o){
     if(canCancel) html += `<button class="btn red sm" onclick="respondOrder('${o.id}','cancelled_gp')">${t('cancelThisTrip','Annuler ce trajet')}</button>`;
     return html;
   }
-  if(ordersRole==='gp' && o.status==='accepted' && (!o.pickupLocation || !o.pickupTime)){
+  if(ordersRole==='gp' && o.status==='accepted' && o.type!=='car' && (!o.pickupLocation || !o.pickupTime)){
     return `
       <div class="hint" style="margin-top:10px;">${o.pickupSuggested ? t('appSuggestedLocation',"L'app a suggéré ce lieu à mi-chemin : vérifiez-le (ou modifiez-le), ajoutez l'horaire, puis validez pour l'envoyer au client.") : t('proposeLocationToClient',"Proposez un lieu et un horaire de prise en charge au client.")}</div>
       <label>${t('pickupLocationLabel','Lieu de prise en charge')}${o.pickupSuggested?t('suggestedEditable',' (suggéré, modifiable)'):t('proposedSuffix',' proposé')}</label>
@@ -3733,6 +3794,17 @@ function renderReceiveContent(orderId, order, refCode){
       <div style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">Vérifiez que ça correspond à ce qui est écrit sur le colis avant de l'accepter.</div>
     </div>
   ` : '';
+  const dropoffBox = (order.type==='car' && order.dropoffLocation && order.status!=='completed') ? `
+    <div class="rules-box" style="background:var(--green-pale);margin-bottom:16px;">
+      <div class="rules-title" style="color:var(--green-pale-ink);"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Lieu de remise à l'arrivée</div>
+      <div style="font-size:15px;font-weight:700;color:var(--ink);">${esc(order.dropoffLocation)}</div>
+      <div style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">Venez récupérer le colis à cette adresse une fois le chauffeur arrivé.</div>
+      <div style="display:flex;gap:14px;margin-top:8px;">
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.dropoffLocation)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--green-pale-ink);text-decoration:underline;display:inline-flex;align-items:center;gap:4px;">${ICON_MAP}Google Maps</a>
+        <a href="https://waze.com/ul?q=${encodeURIComponent(order.dropoffLocation)}&navigate=yes" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--green-pale-ink);text-decoration:underline;display:inline-flex;align-items:center;gap:4px;">${ICON_CAR}Waze</a>
+      </div>
+    </div>
+  ` : '';
   let statusHtml;
   if(order.status==='completed'){
     statusHtml=`<div class="sub" style="text-align:center;">${ICON_CHECK}Réception déjà confirmée. Merci !</div>`;
@@ -3748,7 +3820,7 @@ function renderReceiveContent(orderId, order, refCode){
       <button class="btn gold" onclick="confirmReceiveDelivery('${orderId}')">J'ai bien reçu le colis</button>
     `;
   }
-  content.innerHTML = labelBox + statusHtml + `
+  content.innerHTML = labelBox + dropoffBox + statusHtml + `
     <div class="hint" style="margin-top:16px;">💬 Message au voyageur</div>
     <div class="chat-thread" id="receiveChatThread" style="margin-top:6px;"></div>
     <div class="chat-input">
