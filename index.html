@@ -355,6 +355,7 @@
   <div class="drawer-item" id="tabSend" data-i18n="drawerSend" onclick="switchTab('send')" style="display:none;"><svg class="icon" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.73Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg>Envoyer un colis</div>
   <div class="drawer-item" id="tabMydemandes" data-i18n="drawerMydemandes" onclick="switchTab('mydemandes')"><svg class="icon" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Mes demandes</div>
   <div class="drawer-item" id="tabPublish" data-i18n="drawerPublish" onclick="switchTab('publish')" style="display:none;"><svg class="icon" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Je voyage</div>
+  <div class="drawer-item" id="tabCargp" data-i18n="drawerCargp" onclick="switchTab('cargp')"><svg class="icon" viewBox="0 0 24 24"><path d="M19 17h2v-6l-3-5H6L3 11v6h2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/><line x1="10" y1="17.5" x2="14" y2="17.5"/></svg>Chauffeur voiture</div>
   <div class="drawer-item" id="tabMytrips" data-i18n="drawerMytrips" onclick="switchTab('mytrips')"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Mes trajets</div>
   <div class="drawer-item" id="tabOrders" data-i18n="drawerOrders" onclick="switchTab('orders')" style="display:none;"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Mes commandes <span class="drawer-badge" id="badgeOrders" style="display:none;">0</span></div>
   <div class="drawer-item" id="tabPoints" data-i18n="drawerPoints" onclick="switchTab('points')"><svg class="icon" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3 1.2-6.9-5-4.9 6.9-1z"/></svg>Mes points</div>
@@ -498,6 +499,54 @@
         <label class="check-line"><input type="checkbox" id="pAcceptAll"> <span data-i18n="commitmentAccept">Je m'engage à respecter ces règles, je certifie que mon billet et mon identité sont exacts, et j'accepte que Baraka GP agisse uniquement comme intermédiaire, sans responsabilité sur le transport lui-même.</span></label>
       </div>
       <button class="btn gold" id="publishSubmitBtn" data-i18n="publishMyTrip" onclick="publishListing()">Publier mon trajet</button>
+    </div>
+  </div>
+
+  <!-- PUBLISH CAR (chauffeur voiture) -->
+  <div id="viewCargp" style="display:none;">
+    <div class="panel">
+      <h2>Devenez chauffeur voiture</h2>
+      <div class="sub">Vous faites le trajet en voiture ? Proposez vos kilos disponibles à 6€/kg, sans commission pour l'instant.</div>
+      <label>Votre prénom</label><input type="text" id="cName" readonly style="background:var(--bg);color:var(--ink-soft);">
+      <label>Votre numéro</label><input type="tel" id="cPhone" readonly style="background:var(--bg);color:var(--ink-soft);">
+      <div id="carProfileStatusBox"></div>
+      <div id="carDocsSection">
+        <label>Photo de profil</label><input type="file" id="cAvatar" accept="image/*">
+        <div class="hint">Visible sur vos annonces, inspire confiance.</div>
+        <label>Type de document</label>
+        <select id="cIdType">
+          <option value="Carte d'identité">Carte d'identité</option>
+          <option value="Passeport">Passeport</option>
+          <option value="Titre de séjour">Titre de séjour</option>
+        </select>
+        <label>Pièce d'identité</label><input type="file" id="cId" accept="image/*">
+        <div class="hint">Une seule fois.</div>
+      </div>
+      <div class="row2">
+        <div><label>Ville de départ</label><input type="text" id="cFrom" list="fromCities" placeholder="Paris"></div>
+        <div><label>Ville d'arrivée</label><input type="text" id="cTo" list="toCities" oninput="autoSetCountry('cTo','cCountry')" placeholder="Nouakchott"></div>
+      </div>
+      <label>Pays de destination</label>
+      <select id="cCountry"><option value="Mauritanie">🇲🇷 Mauritanie</option><option value="Sénégal">🇸🇳 Sénégal</option><option value="Mali">🇲🇱 Mali</option><option value="Égypte">🇪🇬 Égypte</option><option value="Arabie Saoudite">🇸🇦 Arabie Saoudite</option><option value="France">🇫🇷 France</option></select>
+      <label>Date de départ</label><input type="date" id="cDate" required>
+      <label>Kg disponibles</label><input type="number" id="cKg" placeholder="Ex. 20" min="1">
+      <div class="rules-box">
+        <div class="rules-title"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.79 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/></svg>Engagement du chauffeur</div>
+        <p style="font-size:13px;margin:0;color:var(--ink);">Je transporte uniquement des colis vérifiés sans les ouvrir, et je confirme la remise au destinataire.</p>
+      </div>
+      <div class="rules-box" style="background:var(--green-pale);">
+        <label class="check-line"><input type="checkbox" id="cAcceptAll"> <span>Je m'engage à respecter ces règles, je certifie que mon identité est exacte, et j'accepte que Baraka GP agisse uniquement comme intermédiaire, sans responsabilité sur le transport lui-même.</span></label>
+      </div>
+      <button class="btn gold" id="publishCarBtn" onclick="publishCarListing()">Publier mon trajet voiture</button>
+
+      <div class="ref-box" style="margin-top:18px;">
+        <b>🎁 Votre lien pour vos clients</b>
+        <div style="font-size:13px;color:var(--gold-soft-ink);margin-top:4px;">Partagez ce lien à vos clients : la personne qui rejoint Baraka GP avec aura 1kg offert sur sa première commande avec vous.</div>
+        <div class="link-row">
+          <input type="text" readonly value="" id="carRefLinkInput">
+          <button class="btn gold" onclick="copyCarRefLink()">Copier</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -824,6 +873,8 @@ const ICON_EYE='<svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11
 const ICON_EYE_OFF='<svg class="icon" viewBox="0 0 24 24"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 1 12s4 8 11 8a9.26 9.26 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>';
 const PRICE_PER_KG = 12;
 const COMMISSION_PER_KG = 3;
+const CAR_PRICE_PER_KG = 6;
+const CAR_COMMISSION_PER_KG = 0; // Pas de commission pour l'instant sur les trajets voiture (lancement de la fonctionnalité)
 
 // --- Traduction (étape 1 : écrans principaux) -----------------------------
 // Le français reste la langue par défaut, écrite en dur dans le HTML ; les
@@ -1186,7 +1237,7 @@ function setDateMins(){ const t=todayDateStr(); ['sDate','pDate','elDate'].forEa
 function findOverlappingTrip(phone, date, arrivalDateTime, excludeId){
   const newStart=date, newEnd=arrivalDateTime ? arrivalDateTime.slice(0,10) : date;
   return listings.find(l=>{
-    if(l.type!=='gp' || l.id===excludeId) return false;
+    if((l.type!=='gp' && l.type!=='car') || l.id===excludeId) return false;
     if(cleanPhone(l.phone)!==cleanPhone(phone)) return false;
     const exEnd=l.arrivalDateTime ? l.arrivalDateTime.slice(0,10) : l.date;
     if(exEnd<todayDateStr()) return false;
@@ -1990,7 +2041,7 @@ function closeDrawer(){
 function switchTab(tab){
   closeDrawer();
   updateNotifBadge();
-  ['search','send','publish','mytrips','mydemandes','orders','points','balance','messages'].forEach(t=>{
+  ['search','send','publish','cargp','mytrips','mydemandes','orders','points','balance','messages'].forEach(t=>{
     const el=document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1));
     if(el) el.classList.toggle('active', t===tab);
   });
@@ -2000,13 +2051,14 @@ function switchTab(tab){
   });
   const bnMore=document.getElementById('bnMore');
   if(bnMore) bnMore.classList.toggle('active', !['search','send','publish','orders'].includes(tab));
-  ['Search','Send','Publish','Mytrips','Mydemandes','Orders','Points','Balance','Messages'].forEach(v=>{
+  ['Search','Send','Publish','Cargp','Mytrips','Mydemandes','Orders','Points','Balance','Messages'].forEach(v=>{
     document.getElementById('view'+v).style.display = ('view'+v==='view'+tab.charAt(0).toUpperCase()+tab.slice(1)) ? 'block':'none';
   });
   stopPolling();
   if(tab==='search'){ renderResults(); startPolling(); }
   if(tab==='send' && me){ document.getElementById('sName').value=me.name; document.getElementById('sPhone').value=me.phone; }
   if(tab==='publish' && me){ document.getElementById('pName').value=me.name; document.getElementById('pPhone').value=me.phone; checkProfile(); }
+  if(tab==='cargp' && me){ document.getElementById('cName').value=me.name; document.getElementById('cPhone').value=me.phone; checkCarProfile(); renderCarRefLink(); }
   if(tab==='mytrips'){ ensureIdentity(()=>{ renderMyTrips(); startPolling(); }); }
   if(tab==='mydemandes'){ ensureIdentity(()=>{ renderMyDemandes(); startPolling(); }); }
   if(tab==='orders'){ ensureIdentity(()=>{ renderOrders(); startPolling(); }); }
@@ -2273,6 +2325,86 @@ function checkProfile(){
     box.innerHTML=`<div class="profile-status pending"><b>Nouveau voyageur</b>Pièce d'identité demandée une seule fois.</div>`;
   }
 }
+function checkCarProfile(){
+  const phone=cleanPhone(document.getElementById('cPhone').value);
+  const box=document.getElementById('carProfileStatusBox'), idSection=document.getElementById('carDocsSection');
+  if(!phone||phone.length<6){ box.innerHTML=''; idSection.style.display='block'; return; }
+  const profile=profiles[phone];
+  if(profile){
+    idSection.style.display='none';
+    box.innerHTML = profile.verified
+      ? `<div class="profile-status verified"><b>${ICON_CHECK}Identité vérifiée</b>Il ne reste qu'à indiquer votre trajet.</div>`
+      : `<div class="profile-status pending"><b>⏳ En cours de vérification</b>Votre annonce sera visible dès validation.</div>`;
+  }else{
+    idSection.style.display='block';
+    box.innerHTML=`<div class="profile-status pending"><b>Nouveau chauffeur</b>Pièce d'identité demandée une seule fois.</div>`;
+  }
+}
+function renderCarRefLink(){
+  if(!me) return;
+  const key=ensurePoints(me.phone);
+  const link = location.origin + location.pathname + '?ref=' + points[key].refCode;
+  const input=document.getElementById('carRefLinkInput');
+  if(input) input.value = link;
+}
+function copyCarRefLink(){
+  const input=document.getElementById('carRefLinkInput');
+  if(!input) return;
+  input.select();
+  try{ navigator.clipboard.writeText(input.value); }catch(e){}
+  showToast("Lien copié !");
+}
+async function publishCarListing(){
+  const btn=document.getElementById('publishCarBtn');
+  if(btn && btn.disabled) return;
+  if(btn) btn.disabled=true;
+  try{
+    const name=document.getElementById('cName').value.trim();
+    const phoneRaw=document.getElementById('cPhone').value.trim();
+    const phone=cleanPhone(phoneRaw);
+    const from=document.getElementById('cFrom').value.trim();
+    const to=document.getElementById('cTo').value.trim();
+    const country=document.getElementById('cCountry').value;
+    const date=document.getElementById('cDate').value;
+    const kg=document.getElementById('cKg').value;
+
+    if(!name||!phone||!from||!to||!kg||!date){ showToast("Merci de remplir tous les champs"); return; }
+    if(date<todayDateStr()){ showToast("Cette date est déjà passée, choisissez une date à venir"); return; }
+    const overlap=findOverlappingTrip(phone, date, date, null);
+    if(overlap){ showToast(`Vous avez déjà un trajet du ${fmtDate(overlap.date)} au ${fmtDate(overlap.arrivalDateTime?overlap.arrivalDateTime.slice(0,10):overlap.date)} (${overlap.from} → ${overlap.to}). Un voyageur ne peut pas être sur deux trajets en même temps.`); return; }
+
+    const hasProfile=!!profiles[phone];
+    if(!hasProfile){
+      const idFile=document.getElementById('cId').files[0];
+      const idType=document.getElementById('cIdType').value;
+      const avatarFile=document.getElementById('cAvatar').files[0];
+      if(!idFile){ showToast("Merci d'ajouter une pièce d'identité"); return; }
+      showToast("Envoi en cours...");
+      let idPhoto, avatar=null;
+      try{ idPhoto=await compressImage(idFile); }catch(e){ showToast("Fichier illisible"); return; }
+      if(avatarFile){
+        try{ avatar=await compressImage(avatarFile); }catch(e){}
+      }
+      profiles[phone]={name,phone:phoneRaw,avatar,verified:false,createdAt:Date.now(),ratingSum:0,ratingCount:0};
+      await saveProfiles([phone]);
+      await saveIdPhoto(phone, idPhoto, idType);
+    }
+    if(!document.getElementById('cAcceptAll').checked){ showToast("Merci de cocher la case d'engagement"); return; }
+
+    showToast("Envoi en cours...");
+    listings.push({id:Date.now().toString(),type:'car',phone,from,to,country,date,arrivalDateTime:null,kg:parseInt(kg),price:CAR_PRICE_PER_KG});
+    await saveListings();
+    showToast(hasProfile?"Trajet publié !":"Trajet publié ! Identité en attente de vérification 🙏");
+
+    ['cFrom','cTo','cDate','cKg','cId'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('cAcceptAll').checked=false;
+    ['searchFrom','searchTo'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('searchCountry').value='';
+    switchTab('search');
+  } finally {
+    if(btn) btn.disabled=false;
+  }
+}
 
 // ---- SEARCH / RESULTS ----
 function gpRating(phone){
@@ -2334,7 +2466,7 @@ function autoSetCountry(toInputId, countrySelectId){
   if(country) document.getElementById(countrySelectId).value=country;
 }
 function updateCityLists(){
-  const gpOnly=listings.filter(l=>l.type==='gp');
+  const gpOnly=listings.filter(l=>l.type==='gp'||l.type==='car');
   const fromCities=[...new Set([...COMMON_CITIES, ...gpOnly.map(l=>l.from).filter(Boolean)])];
   const toCities=[...new Set([...COMMON_CITIES, ...gpOnly.map(l=>l.to).filter(Boolean)])];
   document.getElementById('fromCities').innerHTML=fromCities.map(c=>`<option value="${c}">`).join('');
@@ -2390,7 +2522,7 @@ async function remainingKgLive(l){
 function displayResults(country, from, to, sortBy, minKg){
   const activeStatuses=['pending','accepted','paid','picked_up','delivered','completed'];
   let filtered=listings.filter(l=>{
-    if(l.type!=='gp') return false;
+    if(l.type!=='gp' && l.type!=='car') return false;
     if(me && cleanPhone(l.phone)===cleanPhone(me.phone)) return false;
     if(me && orders.some(o=>o.listingId===l.id && cleanPhone(o.clientPhone)===cleanPhone(me.phone) && activeStatuses.includes(o.status))) return false;
     if(!l.date || l.date<todayDateStr()) return false;
@@ -2434,16 +2566,17 @@ function displayResults(country, from, to, sortBy, minKg){
         <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="showProfileDetail('${l.phone}')">
           ${avatarHtml}
           <div>
-            <div class="route">${esc(l.from)} <span class="dots">✈</span> ${esc(l.to)}</div>
+            <div class="route">${esc(l.from)} <span class="dots">${l.type==='car'?'🚗':'✈'}</span> ${esc(l.to)}</div>
             <div style="font-size:12px;color:var(--ink-soft);display:flex;align-items:center;gap:6px;">${esc(profile.name||t('travelerDefault','Voyageur'))}${avg!==null ? starsHtml(avg) : ''}</div>
           </div>
         </div>
-        <div class="price">${PRICE_PER_KG}€/kg</div>
+        <div class="price">${l.type==='car'?CAR_PRICE_PER_KG:PRICE_PER_KG}€/kg</div>
       </div>
       <div class="meta">
         <span>${flag(l.country)} <b>${l.country}</b></span>
         <span>📅 <b>${fmtDate(l.date)}</b></span>
         <span>🧳 <b>${remainingKg(l)} kg</b> ${t('dispoLabel','dispo')}</span>
+        ${l.type==='car' ? `<span>🚗 <b>En voiture</b></span>` : ''}
       </div>
       ${l.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(l.arrivalDateTime)}</div>` : ''}
       ${verified ? `<div class="badge verified">${ICON_CHECK}${t('verifiedBadge','Voyageur vérifié')}</div>` : `<div class="badge pending">${ICON_CLOCK}${t('pendingVerifBadge','Vérification en cours')}</div>`}
@@ -2490,15 +2623,34 @@ function openOrderModal(listing){
   });
 }
 function closeOrderModal(){ document.getElementById('orderOverlay').classList.remove('show'); }
+// Le client n'a rejoint l'appli via le lien personnel ("?ref=...") d'un
+// chauffeur voiture que si ce code est bien celui de CE chauffeur précis, et
+// seulement pour sa toute première commande avec lui (le kilo offert est un
+// cadeau d'acquisition de CE chauffeur, pas un avantage permanent).
+function freeKgEligible(l){
+  if(!me || !l || l.type!=='car') return false;
+  const clientKey=ensurePoints(me.phone);
+  const driverKey=cleanPhone(l.phone);
+  const driverCode = points[driverKey] && points[driverKey].refCode;
+  if(!driverCode || points[clientKey].referredBy!==driverCode) return false;
+  return !orders.some(o=>cleanPhone(o.clientPhone)===cleanPhone(me.phone) && cleanPhone(o.gpPhone)===driverKey);
+}
 function updateOrderPrice(){
   const kg=parseFloat(document.getElementById('oKg').value)||0;
-  const total=kg*PRICE_PER_KG;
-  document.getElementById('oPriceTotal').textContent = total>0 ? total.toFixed(2)+'€' : '—';
+  const l=pendingListing;
+  const unitPrice=(l && l.type==='car') ? CAR_PRICE_PER_KG : PRICE_PER_KG;
+  let total=kg*unitPrice;
+  const eligibleFreeKg = kg>0 && freeKgEligible(l);
+  if(eligibleFreeKg) total=Math.max(0,total-unitPrice);
+  document.getElementById('oPriceTotal').textContent = total>0 ? total.toFixed(2)+'€' : (kg>0 ? '0.00€' : '—');
   const discounts = me ? availableDiscounts(me.phone) : 0;
   const box=document.getElementById('orderDiscountBox');
+  let html='';
+  if(eligibleFreeKg) html += `<div class="badge verified" style="display:block;margin-bottom:8px;">🎁 1kg offert sur cette commande (vous avez rejoint via le lien de ce chauffeur) !</div>`;
   if(discounts>0 && total>0){
-    box.innerHTML = `<label class="check-line" style="background:var(--green-pale);color:var(--green-pale-ink);padding:10px 12px;border-radius:10px;"><input type="checkbox" id="useDiscount"> Utiliser une remise de 5€ (vous en avez ${discounts} disponible${discounts>1?'s':''})</label>`;
-  }else{ box.innerHTML=''; }
+    html += `<label class="check-line" style="background:var(--green-pale);color:var(--green-pale-ink);padding:10px 12px;border-radius:10px;"><input type="checkbox" id="useDiscount"> Utiliser une remise de 5€ (vous en avez ${discounts} disponible${discounts>1?'s':''})</label>`;
+  }
+  box.innerHTML=html;
 }
 async function submitOrder(){
   const btn=document.getElementById('submitOrderBtn');
@@ -2528,8 +2680,10 @@ async function submitOrder(){
 
     const geo=await getGeoPosition();
 
-    let total=kg*PRICE_PER_KG;
-    const commission=kg*COMMISSION_PER_KG;
+    const unitPrice = l.type==='car' ? CAR_PRICE_PER_KG : PRICE_PER_KG;
+    const unitCommission = l.type==='car' ? CAR_COMMISSION_PER_KG : COMMISSION_PER_KG;
+    let total=kg*unitPrice;
+    const commission=kg*unitCommission;
     let discountUsed=false;
     const useDiscountEl=document.getElementById('useDiscount');
     if(useDiscountEl && useDiscountEl.checked){
@@ -2540,15 +2694,20 @@ async function submitOrder(){
       await savePoints();
       updatePointsHeader();
     }
+    let freeKgApplied=false;
+    if(freeKgEligible(l)){
+      total=Math.max(0,total-unitPrice);
+      freeKgApplied=true;
+    }
 
     const order={
-      id:Date.now().toString(), listingId:l.id,
+      id:Date.now().toString(), listingId:l.id, type:l.type,
       gpPhone:cleanPhone(l.phone), gpName:(profiles[l.phone]||{}).name||'Voyageur',
       clientPhone:cleanPhone(me.phone), clientName:me.name,
       from:l.from, to:l.to, country:l.country, tripDate:l.date, arrivalDateTime:l.arrivalDateTime||null,
       packageType:orderPackageType,
       kg, weightProof, desc, recipientName,
-      priceTotal:total, commission, priceNet:(kg*PRICE_PER_KG)-commission, discountUsed,
+      priceTotal:total, commission, priceNet:(kg*unitPrice)-commission, discountUsed, freeKgApplied,
       pickupLocation:'', pickupSuggested:false, pickupTime:'',
       clientLat:geo?geo.lat:null, clientLng:geo?geo.lng:null, gpLat:null, gpLng:null,
       status:'pending', deliveryCode:null, rating:null, ratingComment:null,
@@ -2688,7 +2847,7 @@ function renderOrderCard(o){
     return `
     <div class="order-card">
       <div class="top">
-        <div class="route">${esc(o.from)} <span class="dots">✈</span> ${esc(o.to)}</div>
+        <div class="route">${esc(o.from)} <span class="dots">${o.type==='car'?'🚗':'✈'}</span> ${esc(o.to)}</div>
         <span class="status-pill ${o.status}">${statusLabel(o.status)}</span>
       </div>
       <div class="meta">
@@ -2721,7 +2880,7 @@ function renderOrderCard(o){
         </div>
       ` : ''}
       <div style="margin-top:10px;font-size:13px;color:var(--ink-soft);">
-        ${ordersRole==='client' ? `💰 ${t('totalPriceLabel','Prix total :')} <b>${o.priceTotal.toFixed(2)}€</b>${o.discountUsed?' <span style="color:var(--accent);">'+t('discountApplied','(remise 5€ appliquée)')+'</span>':''}` : `💰 ${t('youReceiveLabel','Vous touchez :')} <b>${o.priceNet.toFixed(2)}€</b> ${t('commissionNote','(commission Baraka GP déjà déduite)')}`}
+        ${ordersRole==='client' ? `💰 ${t('totalPriceLabel','Prix total :')} <b>${o.priceTotal.toFixed(2)}€</b>${o.discountUsed?' <span style="color:var(--accent);">'+t('discountApplied','(remise 5€ appliquée)')+'</span>':''}${o.freeKgApplied?' <span style="color:var(--accent);">(1kg offert)</span>':''}` : `💰 ${t('youReceiveLabel','Vous touchez :')} <b>${o.priceNet.toFixed(2)}€</b> ${t('commissionNote','(commission Baraka GP déjà déduite)')}`}
       </div>
       ${(o.desc && o.status!=='completed') ? `<div style="font-size:12.5px;margin-top:6px;color:var(--ink-soft);">📝 ${esc(o.desc)}</div>` : ''}
       ${(o.recipientName && o.status!=='completed') ? `<div style="font-size:12.5px;margin-top:4px;color:var(--ink-soft);">🙋 ${t('toDeliverTo','À remettre à :')} <b>${esc(o.recipientName)}</b></div>` : ''}
@@ -3283,15 +3442,15 @@ async function publishListing(){
 // ---- MY TRIPS (voir/modifier/supprimer ses propres trajets) ----
 function renderMyTrips(){
   const tripsList=document.getElementById('myTripsList');
-  const mine=listings.filter(l=>l.type==='gp' && cleanPhone(l.phone)===cleanPhone(me.phone));
+  const mine=listings.filter(l=>(l.type==='gp'||l.type==='car') && cleanPhone(l.phone)===cleanPhone(me.phone));
   mine.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   tripsList.innerHTML = mine.length===0
     ? `<div class="empty"><b>${t('emptyNoTripsTitle',"Aucun trajet publié")}</b>${t('emptyNoTripsDesc','Publiez votre premier trajet dans "Je voyage".')}</div>`
     : mine.map(l=>`
     <div class="gp-card">
       <div class="top">
-        <div class="route">${esc(l.from)} <span class="dots">✈</span> ${esc(l.to)}</div>
-        <div class="price">${PRICE_PER_KG}€/kg</div>
+        <div class="route">${esc(l.from)} <span class="dots">${l.type==='car'?'🚗':'✈'}</span> ${esc(l.to)}</div>
+        <div class="price">${l.type==='car'?CAR_PRICE_PER_KG:PRICE_PER_KG}€/kg</div>
       </div>
       <div class="meta">
         <span>${flag(l.country)} <b>${l.country}</b></span>
@@ -3301,7 +3460,7 @@ function renderMyTrips(){
       ${l.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(l.arrivalDateTime)}</div>` : ''}
       ${remainingKg(l)<=0 ? `<div class="badge verified" style="display:block;">${ICON_CHECK}${t('fullBadge',"Complet, n'apparaît plus dans les recherches")}</div>` : ''}
       <div class="admin-actions" style="margin-top:12px;">
-        <button class="btn-approve" onclick="openEditListing('${l.id}')">${t('btnEdit','Modifier')}</button>
+        ${l.type==='gp' ? `<button class="btn-approve" onclick="openEditListing('${l.id}')">${t('btnEdit','Modifier')}</button>` : ''}
         <button class="btn-reject" onclick="removeMyListing('${l.id}')">${t('btnDelete','Supprimer')}</button>
       </div>
     </div>`).join('');
