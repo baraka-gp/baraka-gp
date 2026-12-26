@@ -476,7 +476,7 @@ function renderAdminOrders(){
       <span class="type-pill colis">${o.packageType==='valise' ? '🧳 Valise entière' : '📦 Colis'}</span>
       ${needsReview?'<span class="type-pill" style="background:var(--red-soft);color:var(--red);">🚨 À traiter</span>':''}<br>
       <b>${esc(o.clientName)}</b> → <b>${esc(o.gpName)}</b> · ${esc(o.from)} → ${esc(o.to)}<br>
-      <span style="color:var(--ink-soft);font-size:12.5px;">${fmtDate(o.tripDate)}${o.arrivalDateTime?' · arrivée '+fmtDateTime(o.arrivalDateTime):''} · ${o.kg}kg · Total ${o.priceTotal.toFixed(2)}€ · Commission ${o.commission.toFixed(2)}€</span>
+      <span style="color:var(--ink-soft);font-size:12.5px;">${fmtDate(o.tripDate)}${o.type==='car' && o.arrivalDateFrom?' · arrivée entre le '+fmtDate(o.arrivalDateFrom)+' et le '+fmtDate(o.arrivalDateTo):(o.type!=='car' && o.arrivalDateTime?' · arrivée '+fmtDateTime(o.arrivalDateTime):'')} · ${o.kg}kg · Total ${o.priceTotal.toFixed(2)}€ · Commission ${o.commission.toFixed(2)}€</span>
       ${o.weightProof&&o.weightProof.type==='image'?`<div class="name-check">Photo sur balance</div><img src="${o.weightProof.data}">`:''}
       ${o.rating ? `
         <div class="name-check">Note laissée sur le voyageur</div>

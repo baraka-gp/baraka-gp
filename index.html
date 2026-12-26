@@ -529,6 +529,11 @@
       <label>Pays de destination</label>
       <select id="cCountry"><option value="Mauritanie">🇲🇷 Mauritanie</option><option value="Sénégal">🇸🇳 Sénégal</option><option value="Mali">🇲🇱 Mali</option><option value="Égypte">🇪🇬 Égypte</option><option value="Arabie Saoudite">🇸🇦 Arabie Saoudite</option><option value="France">🇫🇷 France</option></select>
       <label>Date de départ</label><input type="date" id="cDate" required>
+      <div class="row2">
+        <div><label>Arrivée estimée entre le</label><input type="date" id="cArrivalFrom"></div>
+        <div><label>et le</label><input type="date" id="cArrivalTo"></div>
+      </div>
+      <div class="hint">Donnez une fourchette large si vous n'êtes pas sûr : les imprévus sont fréquents sur la route.</div>
       <label>Kg disponibles</label><input type="number" id="cKg" placeholder="Ex. 20" min="1">
       <div class="rules-box">
         <div class="rules-title"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.79 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/></svg>Engagement du chauffeur</div>
@@ -2366,11 +2371,15 @@ async function publishCarListing(){
     const to=document.getElementById('cTo').value.trim();
     const country=document.getElementById('cCountry').value;
     const date=document.getElementById('cDate').value;
+    const arrivalFrom=document.getElementById('cArrivalFrom').value;
+    const arrivalTo=document.getElementById('cArrivalTo').value;
     const kg=document.getElementById('cKg').value;
 
-    if(!name||!phone||!from||!to||!kg||!date){ showToast("Merci de remplir tous les champs"); return; }
+    if(!name||!phone||!from||!to||!kg||!date||!arrivalFrom||!arrivalTo){ showToast("Merci de remplir tous les champs, y compris la fourchette d'arrivée estimée"); return; }
     if(date<todayDateStr()){ showToast("Cette date est déjà passée, choisissez une date à venir"); return; }
-    const overlap=findOverlappingTrip(phone, date, date, null);
+    if(arrivalFrom<date){ showToast("La date d'arrivée ne peut pas être avant la date de départ"); return; }
+    if(arrivalTo<arrivalFrom){ showToast("La fin de la fourchette doit être après le début"); return; }
+    const overlap=findOverlappingTrip(phone, date, arrivalTo, null);
     if(overlap){ showToast(`Vous avez déjà un trajet du ${fmtDate(overlap.date)} au ${fmtDate(overlap.arrivalDateTime?overlap.arrivalDateTime.slice(0,10):overlap.date)} (${overlap.from} → ${overlap.to}). Un voyageur ne peut pas être sur deux trajets en même temps.`); return; }
 
     const hasProfile=!!profiles[phone];
@@ -2392,11 +2401,11 @@ async function publishCarListing(){
     if(!document.getElementById('cAcceptAll').checked){ showToast("Merci de cocher la case d'engagement"); return; }
 
     showToast("Envoi en cours...");
-    listings.push({id:Date.now().toString(),type:'car',phone,from,to,country,date,arrivalDateTime:null,kg:parseInt(kg),price:CAR_PRICE_PER_KG});
+    listings.push({id:Date.now().toString(),type:'car',phone,from,to,country,date,arrivalDateFrom:arrivalFrom,arrivalDateTo:arrivalTo,arrivalDateTime:arrivalTo,kg:parseInt(kg),price:CAR_PRICE_PER_KG});
     await saveListings();
     showToast(hasProfile?"Trajet publié !":"Trajet publié ! Identité en attente de vérification 🙏");
 
-    ['cFrom','cTo','cDate','cKg','cId'].forEach(id=>document.getElementById(id).value='');
+    ['cFrom','cTo','cDate','cArrivalFrom','cArrivalTo','cKg','cId'].forEach(id=>document.getElementById(id).value='');
     document.getElementById('cAcceptAll').checked=false;
     ['searchFrom','searchTo'].forEach(id=>document.getElementById(id).value='');
     document.getElementById('searchCountry').value='';
@@ -2578,7 +2587,7 @@ function displayResults(country, from, to, sortBy, minKg){
         <span>🧳 <b>${remainingKg(l)} kg</b> ${t('dispoLabel','dispo')}</span>
         ${l.type==='car' ? `<span>🚗 <b>En voiture</b></span>` : ''}
       </div>
-      ${l.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(l.arrivalDateTime)}</div>` : ''}
+      ${l.type==='car' && l.arrivalDateFrom ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : entre le ${fmtDate(l.arrivalDateFrom)} et le ${fmtDate(l.arrivalDateTo)}</div>` : (l.type!=='car' && l.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(l.arrivalDateTime)}</div>` : '')}
       ${verified ? `<div class="badge verified">${ICON_CHECK}${t('verifiedBadge','Voyageur vérifié')}</div>` : `<div class="badge pending">${ICON_CLOCK}${t('pendingVerifBadge','Vérification en cours')}</div>`}
       <button class="btn gold sm" onclick='openOrderModal(${JSON.stringify(l).replace(/'/g,"&apos;")})'>${t('chooseTraveler','Choisir ce voyageur')}</button>
     </div>`;
@@ -2705,6 +2714,7 @@ async function submitOrder(){
       gpPhone:cleanPhone(l.phone), gpName:(profiles[l.phone]||{}).name||'Voyageur',
       clientPhone:cleanPhone(me.phone), clientName:me.name,
       from:l.from, to:l.to, country:l.country, tripDate:l.date, arrivalDateTime:l.arrivalDateTime||null,
+      arrivalDateFrom:l.arrivalDateFrom||null, arrivalDateTo:l.arrivalDateTo||null,
       packageType:orderPackageType,
       kg, weightProof, desc, recipientName,
       priceTotal:total, commission, priceNet:(kg*unitPrice)-commission, discountUsed, freeKgApplied,
@@ -2856,7 +2866,7 @@ function renderOrderCard(o){
         <span>📅 <b>${fmtDate(o.tripDate)}</b></span>
         <span>⚖️ <b>${o.kg}kg</b></span>
       </div>
-      ${o.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(o.arrivalDateTime)}</div>` : ''}
+      ${o.type==='car' && o.arrivalDateFrom ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : entre le ${fmtDate(o.arrivalDateFrom)} et le ${fmtDate(o.arrivalDateTo)}</div>` : (o.type!=='car' && o.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(o.arrivalDateTime)}</div>` : '')}
       <div class="progress">${steps.map(s=>`<span class="${s}"></span>`).join('')}</div>
       <div class="progress-labels"><span>${t('progSent','Envoyée')}</span><span>${t('progAccepted','Acceptée')}</span><span>${t('progPaid','Payée')}</span><span>${t('progPickedUp','Prise en charge')}</span><span>${t('progDelivered','Remise')}</span><span>${t('progDone','Terminée')}</span></div>
       ${countdown}
@@ -3457,7 +3467,7 @@ function renderMyTrips(){
         <span>📅 <b>${fmtDate(l.date)}</b></span>
         <span>🧳 <b>${remainingKg(l)} kg</b> ${t('dispoLabel','dispo')} (${t('outOfLabel','sur')} ${l.kg}kg)</span>
       </div>
-      ${l.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(l.arrivalDateTime)}</div>` : ''}
+      ${l.type==='car' && l.arrivalDateFrom ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : entre le ${fmtDate(l.arrivalDateFrom)} et le ${fmtDate(l.arrivalDateTo)}</div>` : (l.type!=='car' && l.arrivalDateTime ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">🛬 ${t('arrivalEstimate','Arrivée estimée')} : ${fmtDateTime(l.arrivalDateTime)}</div>` : '')}
       ${remainingKg(l)<=0 ? `<div class="badge verified" style="display:block;">${ICON_CHECK}${t('fullBadge',"Complet, n'apparaît plus dans les recherches")}</div>` : ''}
       <div class="admin-actions" style="margin-top:12px;">
         ${l.type==='gp' ? `<button class="btn-approve" onclick="openEditListing('${l.id}')">${t('btnEdit','Modifier')}</button>` : ''}
