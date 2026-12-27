@@ -136,7 +136,11 @@ platform :ios do
         add_id_info_uses_idfa: false,
         export_compliance_uses_encryption: true,
         export_compliance_is_exempt: true
-      }
+      },
+      # Precheck ne sait pas encore vérifier les achats intégrés avec
+      # l'authentification par clé API (seulement avec un login Apple ID) :
+      # l'app n'a pas d'achats intégrés, donc rien à vérifier ici.
+      run_precheck_before_submit: false
     )
   end
 end
