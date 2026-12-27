@@ -642,7 +642,7 @@
       <div class="toggle-opt" id="typeValiseBtn" onclick="setPackageType('valise')">Valise entière</div>
     </div>
     <label>Poids (kg)</label>
-    <input type="number" id="oKg" min="1" oninput="updateOrderPrice()">
+    <input type="number" id="oKg" min="1" oninput="updateOrderPrice();renderOrderPickupSection(pendingListing)">
     <label>Description du contenu</label>
     <textarea id="oDesc" placeholder="Ex. Vêtements, cadeaux"></textarea>
     <label>Photo du colis sur une balance</label>
@@ -897,6 +897,7 @@ const PRICE_PER_KG = 12;
 const COMMISSION_PER_KG = 3;
 const CAR_PRICE_PER_KG = 6;
 const CAR_COMMISSION_PER_KG = 0; // Pas de commission pour l'instant sur les trajets voiture (lancement de la fonctionnalité)
+const CAR_HOME_PICKUP_THRESHOLD_KG = 5; // À partir de ce poids, le chauffeur vient récupérer le colis même en mode "point fixe"
 
 // --- Traduction (étape 1 : écrans principaux) -----------------------------
 // Le français reste la langue par défaut, écrite en dur dans le HTML ; les
@@ -2662,19 +2663,33 @@ function openOrderModal(listing){
     setPackageType('colis');
     document.getElementById('oAcceptAll').checked=false;
     const pickupBox=document.getElementById('orderPickupSection');
-    if(listing.type==='car'){
-      const deadlineHtml=listing.pickupDeadline ? `<div class="hint" style="font-weight:700;color:var(--gold-soft-ink);">⏰ À déposer avant le ${fmtDate(listing.pickupDeadline)}</div>` : '';
-      if(listing.pickupMode==='point'){
-        pickupBox.innerHTML=`<div class="hint">🚗 Le chauffeur récupère tous les colis à : <b>${esc(listing.pickupPoint)}</b></div>${deadlineHtml}`;
-      }else{
-        pickupBox.innerHTML=`<label>Adresse de récupération (chez vous)</label><input type="text" id="oPickupAddress" placeholder="Ex. 12 rue de la Paix, Paris"><div class="hint">Le chauffeur viendra chercher le colis à cette adresse.</div>${deadlineHtml}`;
-      }
-    }else{
-      pickupBox.innerHTML=`<div class="hint">Le lieu de RDV sera suggéré automatiquement à l'acceptation du voyageur (selon vos positions), ou proposé par lui si ce n'est pas possible.</div>`;
-    }
+    pickupBox.dataset.mode='';
+    pickupBox.dataset.listingId='';
+    renderOrderPickupSection(listing);
     updateOrderPrice();
     document.getElementById('orderOverlay').classList.add('show');
   });
+}
+function renderOrderPickupSection(listing){
+  const pickupBox=document.getElementById('orderPickupSection');
+  if(!listing || listing.type!=='car'){
+    pickupBox.innerHTML=`<div class="hint">Le lieu de RDV sera suggéré automatiquement à l'acceptation du voyageur (selon vos positions), ou proposé par lui si ce n'est pas possible.</div>`;
+    return;
+  }
+  const deadlineHtml=listing.pickupDeadline ? `<div class="hint" style="font-weight:700;color:var(--gold-soft-ink);">⏰ À déposer avant le ${fmtDate(listing.pickupDeadline)}</div>` : '';
+  const kg=parseFloat(document.getElementById('oKg').value)||0;
+  const homeByWeight = listing.pickupMode==='point' && kg>=CAR_HOME_PICKUP_THRESHOLD_KG;
+  const mode = (listing.pickupMode==='home' || homeByWeight) ? 'home' : 'point';
+  if(pickupBox.dataset.mode===mode && pickupBox.dataset.listingId===listing.id) return;
+  pickupBox.dataset.mode=mode;
+  pickupBox.dataset.listingId=listing.id;
+  if(mode==='point'){
+    const thresholdHint = listing.pickupMode==='point' ? `<div class="hint">À partir de ${CAR_HOME_PICKUP_THRESHOLD_KG}kg, le chauffeur vient récupérer le colis chez vous.</div>` : '';
+    pickupBox.innerHTML=`<div class="hint">🚗 Déposez votre colis à : <b>${esc(listing.pickupPoint)}</b></div>${thresholdHint}${deadlineHtml}`;
+  }else{
+    const thresholdHint = homeByWeight ? `<div class="hint">✅ À partir de ${CAR_HOME_PICKUP_THRESHOLD_KG}kg, le chauffeur vient récupérer le colis chez vous.</div>` : '';
+    pickupBox.innerHTML=`<label>Adresse de récupération (chez vous)</label><input type="text" id="oPickupAddress" placeholder="Ex. 12 rue de la Paix, Paris">${thresholdHint}<div class="hint">Le chauffeur viendra chercher le colis à cette adresse.</div>${deadlineHtml}`;
+  }
 }
 function closeOrderModal(){ document.getElementById('orderOverlay').classList.remove('show'); }
 // Le client n'a rejoint l'appli via le lien personnel ("?ref=...") d'un
@@ -2725,7 +2740,8 @@ async function submitOrder(){
     if(!document.getElementById('oAcceptAll').checked){ showToast("Merci de cocher la case de vérification"); return; }
     let carPickupLocation='';
     if(l.type==='car'){
-      if(l.pickupMode==='point'){
+      const homeByWeight = l.pickupMode==='point' && kg>=CAR_HOME_PICKUP_THRESHOLD_KG;
+      if(l.pickupMode==='point' && !homeByWeight){
         carPickupLocation=l.pickupPoint;
       }else{
         carPickupLocation=document.getElementById('oPickupAddress').value.trim();
