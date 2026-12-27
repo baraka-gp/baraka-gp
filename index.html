@@ -506,7 +506,7 @@
   <div id="viewCargp" style="display:none;">
     <div class="panel">
       <h2>Devenez chauffeur voiture</h2>
-      <div class="sub">Vous faites le trajet en voiture ? Proposez vos kilos disponibles à 6€/kg, sans commission pour l'instant.</div>
+      <div class="sub">Vous faites le trajet en voiture ? Proposez vos kilos disponibles à 7€/kg.</div>
       <label>Votre prénom</label><input type="text" id="cName" readonly style="background:var(--bg);color:var(--ink-soft);">
       <label>Votre numéro</label><input type="tel" id="cPhone" readonly style="background:var(--bg);color:var(--ink-soft);">
       <div id="carProfileStatusBox"></div>
@@ -886,8 +886,8 @@ const ICON_EYE='<svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11
 const ICON_EYE_OFF='<svg class="icon" viewBox="0 0 24 24"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 1 12s4 8 11 8a9.26 9.26 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>';
 const PRICE_PER_KG = 12;
 const COMMISSION_PER_KG = 3;
-const CAR_PRICE_PER_KG = 6;
-const CAR_COMMISSION_PER_KG = 0; // Pas de commission pour l'instant sur les trajets voiture (lancement de la fonctionnalité)
+const CAR_PRICE_PER_KG = 7;
+const CAR_COMMISSION_PER_KG = 1; // 1€/kg de commission Baraka GP (le chauffeur touche donc 6€/kg net, comme au lancement)
 const CAR_HOME_PICKUP_THRESHOLD_KG = 5; // À partir de ce poids, le chauffeur vient récupérer le colis même en mode "point fixe"
 
 // --- Traduction (étape 1 : écrans principaux) -----------------------------
