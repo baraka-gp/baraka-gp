@@ -120,6 +120,18 @@ platform :ios do
       "Nouveau : trajets en voiture avec lieu de collecte et de remise fixes, ou récupération à domicile." :
       ENV["RELEASE_NOTES"]
 
+    # Apple exige une réponse explicite à la question de conformité export
+    # (chiffrement) sur la build elle-même avant de pouvoir la soumettre à la
+    # revue pour une version publique (TestFlight ne l'exige pas) — erreur
+    # vue en pratique : "You must provide a value for the attribute
+    # 'usesNonExemptEncryption'". Comme on ne ré-uploade pas de build ici
+    # (skip_binary_upload), on répond nous-mêmes sur la dernière build en
+    # date : l'app n'utilise que du HTTPS standard (Firebase, Stripe), donc
+    # un chiffrement exempté de déclaration (usesNonExemptEncryption: false).
+    app_obj = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+    latest_build = Spaceship::ConnectAPI::Build.all(app_id: app_obj.id, sort: "-uploadedDate", limit: 1).first
+    latest_build.update(attributes: { usesNonExemptEncryption: false }) if latest_build
+
     deliver(
       app_identifier: APP_IDENTIFIER,
       app_version: app_version,
