@@ -99,4 +99,36 @@ platform :ios do
       distribute_external: false
     )
   end
+
+  desc "Soumet la dernière build (déjà envoyée sur TestFlight) à la revue Apple pour publication sur l'App Store public"
+  lane :release_appstore do
+    key_path = File.expand_path("asc_api_key.p8")
+    File.write(key_path, ENV["ASC_KEY_CONTENT"])
+
+    app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_filepath: key_path,
+      in_house: false
+    )
+
+    deliver(
+      app_identifier: APP_IDENTIFIER,
+      app_version: ENV["APP_VERSION"] || "1.1",
+      skip_screenshots: true,
+      skip_binary_upload: true,
+      skip_metadata: false,
+      force: true,
+      submit_for_review: true,
+      automatic_release: true,
+      release_notes: {
+        "fr-FR" => ENV["RELEASE_NOTES"] || "Nouveau : trajets en voiture avec lieu de collecte et de remise fixes, ou récupération à domicile."
+      },
+      submission_information: {
+        add_id_info_uses_idfa: false,
+        export_compliance_uses_encryption: true,
+        export_compliance_is_exempt: true
+      }
+    )
+  end
 end
