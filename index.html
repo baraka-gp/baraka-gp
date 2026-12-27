@@ -560,15 +560,6 @@
         <label class="check-line"><input type="checkbox" id="cAcceptAll"> <span>Je m'engage à respecter ces règles, je certifie que mon identité est exacte, et j'accepte que Baraka GP agisse uniquement comme intermédiaire, sans responsabilité sur le transport lui-même.</span></label>
       </div>
       <button class="btn gold" id="publishCarBtn" onclick="publishCarListing()">Publier mon trajet voiture</button>
-
-      <div class="ref-box" style="margin-top:18px;">
-        <b>🎁 Votre lien pour vos clients</b>
-        <div style="font-size:13px;color:var(--gold-soft-ink);margin-top:4px;">Partagez ce lien à vos clients : la personne qui rejoint Baraka GP avec aura 1kg offert sur sa première commande avec vous.</div>
-        <div class="link-row">
-          <input type="text" readonly value="" id="carRefLinkInput">
-          <button class="btn gold" onclick="copyCarRefLink()">Copier</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -2081,7 +2072,7 @@ function switchTab(tab){
   if(tab==='search'){ renderResults(); startPolling(); }
   if(tab==='send' && me){ document.getElementById('sName').value=me.name; document.getElementById('sPhone').value=me.phone; }
   if(tab==='publish' && me){ document.getElementById('pName').value=me.name; document.getElementById('pPhone').value=me.phone; checkProfile(); }
-  if(tab==='cargp' && me){ document.getElementById('cName').value=me.name; document.getElementById('cPhone').value=me.phone; checkCarProfile(); renderCarRefLink(); }
+  if(tab==='cargp' && me){ document.getElementById('cName').value=me.name; document.getElementById('cPhone').value=me.phone; checkCarProfile(); }
   if(tab==='mytrips'){ ensureIdentity(()=>{ renderMyTrips(); startPolling(); }); }
   if(tab==='mydemandes'){ ensureIdentity(()=>{ renderMyDemandes(); startPolling(); }); }
   if(tab==='orders'){ ensureIdentity(()=>{ renderOrders(); startPolling(); }); }
@@ -2362,20 +2353,6 @@ function checkCarProfile(){
     idSection.style.display='block';
     box.innerHTML=`<div class="profile-status pending"><b>Nouveau chauffeur</b>Pièce d'identité demandée une seule fois.</div>`;
   }
-}
-function renderCarRefLink(){
-  if(!me) return;
-  const key=ensurePoints(me.phone);
-  const link = location.origin + location.pathname + '?ref=' + points[key].refCode;
-  const input=document.getElementById('carRefLinkInput');
-  if(input) input.value = link;
-}
-function copyCarRefLink(){
-  const input=document.getElementById('carRefLinkInput');
-  if(!input) return;
-  input.select();
-  try{ navigator.clipboard.writeText(input.value); }catch(e){}
-  showToast("Lien copié !");
 }
 async function publishCarListing(){
   const btn=document.getElementById('publishCarBtn');
@@ -2692,30 +2669,15 @@ function renderOrderPickupSection(listing){
   }
 }
 function closeOrderModal(){ document.getElementById('orderOverlay').classList.remove('show'); }
-// Le client n'a rejoint l'appli via le lien personnel ("?ref=...") d'un
-// chauffeur voiture que si ce code est bien celui de CE chauffeur précis, et
-// seulement pour sa toute première commande avec lui (le kilo offert est un
-// cadeau d'acquisition de CE chauffeur, pas un avantage permanent).
-function freeKgEligible(l){
-  if(!me || !l || l.type!=='car') return false;
-  const clientKey=ensurePoints(me.phone);
-  const driverKey=cleanPhone(l.phone);
-  const driverCode = points[driverKey] && points[driverKey].refCode;
-  if(!driverCode || points[clientKey].referredBy!==driverCode) return false;
-  return !orders.some(o=>cleanPhone(o.clientPhone)===cleanPhone(me.phone) && cleanPhone(o.gpPhone)===driverKey);
-}
 function updateOrderPrice(){
   const kg=parseFloat(document.getElementById('oKg').value)||0;
   const l=pendingListing;
   const unitPrice=(l && l.type==='car') ? CAR_PRICE_PER_KG : PRICE_PER_KG;
   let total=kg*unitPrice;
-  const eligibleFreeKg = kg>0 && freeKgEligible(l);
-  if(eligibleFreeKg) total=Math.max(0,total-unitPrice);
   document.getElementById('oPriceTotal').textContent = total>0 ? total.toFixed(2)+'€' : (kg>0 ? '0.00€' : '—');
   const discounts = me ? availableDiscounts(me.phone) : 0;
   const box=document.getElementById('orderDiscountBox');
   let html='';
-  if(eligibleFreeKg) html += `<div class="badge verified" style="display:block;margin-bottom:8px;">🎁 1kg offert sur cette commande (vous avez rejoint via le lien de ce chauffeur) !</div>`;
   if(discounts>0 && total>0){
     html += `<label class="check-line" style="background:var(--green-pale);color:var(--green-pale-ink);padding:10px 12px;border-radius:10px;"><input type="checkbox" id="useDiscount"> Utiliser une remise de 5€ (vous en avez ${discounts} disponible${discounts>1?'s':''})</label>`;
   }
@@ -2774,12 +2736,6 @@ async function submitOrder(){
       await savePoints();
       updatePointsHeader();
     }
-    let freeKgApplied=false;
-    if(freeKgEligible(l)){
-      total=Math.max(0,total-unitPrice);
-      freeKgApplied=true;
-    }
-
     const order={
       id:Date.now().toString(), listingId:l.id, type:l.type,
       gpPhone:cleanPhone(l.phone), gpName:(profiles[l.phone]||{}).name||'Voyageur',
@@ -2788,7 +2744,7 @@ async function submitOrder(){
       arrivalDateFrom:l.arrivalDateFrom||null, arrivalDateTo:l.arrivalDateTo||null,
       packageType:orderPackageType,
       kg, weightProof, desc, recipientName,
-      priceTotal:total, commission, priceNet:(kg*unitPrice)-commission, discountUsed, freeKgApplied,
+      priceTotal:total, commission, priceNet:(kg*unitPrice)-commission, discountUsed,
       pickupLocation: l.type==='car' ? carPickupLocation : '',
       pickupSuggested:false, pickupTime:'',
       pickupTimeAccepted: l.type==='car',
@@ -2977,7 +2933,7 @@ function renderOrderCard(o){
         </div>
       ` : ''}
       <div style="margin-top:10px;font-size:13px;color:var(--ink-soft);">
-        ${ordersRole==='client' ? `💰 ${t('totalPriceLabel','Prix total :')} <b>${o.priceTotal.toFixed(2)}€</b>${o.discountUsed?' <span style="color:var(--accent);">'+t('discountApplied','(remise 5€ appliquée)')+'</span>':''}${o.freeKgApplied?' <span style="color:var(--accent);">(1kg offert)</span>':''}` : `💰 ${t('youReceiveLabel','Vous touchez :')} <b>${o.priceNet.toFixed(2)}€</b> ${t('commissionNote','(commission Baraka GP déjà déduite)')}`}
+        ${ordersRole==='client' ? `💰 ${t('totalPriceLabel','Prix total :')} <b>${o.priceTotal.toFixed(2)}€</b>${o.discountUsed?' <span style="color:var(--accent);">'+t('discountApplied','(remise 5€ appliquée)')+'</span>':''}` : `💰 ${t('youReceiveLabel','Vous touchez :')} <b>${o.priceNet.toFixed(2)}€</b> ${t('commissionNote','(commission Baraka GP déjà déduite)')}`}
       </div>
       ${(o.desc && o.status!=='completed') ? `<div style="font-size:12.5px;margin-top:6px;color:var(--ink-soft);">📝 ${esc(o.desc)}</div>` : ''}
       ${(o.recipientName && o.status!=='completed') ? `<div style="font-size:12.5px;margin-top:4px;color:var(--ink-soft);">🙋 ${t('toDeliverTo','À remettre à :')} <b>${esc(o.recipientName)}</b></div>` : ''}
