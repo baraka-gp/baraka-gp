@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Baraka GP</string>
+    <string name="title_activity_main">Baraka GP</string>
+    <string name="package_name">com.barakagp.app</string>
+    <string name="custom_url_scheme">com.barakagp.app</string>
+</resources>

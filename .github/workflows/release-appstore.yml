@@ -1,0 +1,44 @@
+name: Soumettre l'app à la revue Apple (App Store public)
+
+on:
+  # Un workflow tout juste créé n'est pas "connu" de l'API Actions
+  # (workflow_dispatch) tant qu'il n'existe pas sur la branche par défaut.
+  # On ajoute donc ce déclencheur "push" (comme pour build-ios.yml) pour
+  # pouvoir le lancer depuis cette branche via un commit qui le touche.
+  push:
+    branches: [claude/new-session-rtyzv8]
+    paths:
+      - '.github/workflows/release-appstore.yml'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Texte « Nouveautés de cette version »"
+        required: false
+        type: string
+      app_version:
+        description: "Numéro de version (doit correspondre à MARKETING_VERSION dans Xcode)"
+        required: false
+        type: string
+        default: "1.1"
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Fastlane
+        run: gem install fastlane -N
+
+      - name: Soumettre à la revue Apple
+        working-directory: ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          APP_VERSION: ${{ inputs.app_version }}
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+        run: fastlane release_appstore
