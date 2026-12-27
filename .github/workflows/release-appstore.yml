@@ -1,6 +1,14 @@
 name: Soumettre l'app à la revue Apple (App Store public)
 
 on:
+  # Un workflow tout juste créé n'est pas "connu" de l'API Actions
+  # (workflow_dispatch) tant qu'il n'existe pas sur la branche par défaut.
+  # On ajoute donc ce déclencheur "push" (comme pour build-ios.yml) pour
+  # pouvoir le lancer depuis cette branche via un commit qui le touche.
+  push:
+    branches: [claude/new-session-rtyzv8]
+    paths:
+      - '.github/workflows/release-appstore.yml'
   workflow_dispatch:
     inputs:
       release_notes:

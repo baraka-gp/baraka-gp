@@ -112,9 +112,17 @@ platform :ios do
       in_house: false
     )
 
+    # ENV renvoie "" (chaîne vide, donc "truthy" en Ruby) plutôt que nil quand
+    # le workflow est déclenché par un "push" (pas de inputs.*) : on ne peut
+    # donc pas se contenter de `||` pour ces valeurs par défaut.
+    app_version = ENV["APP_VERSION"].to_s.empty? ? "1.1" : ENV["APP_VERSION"]
+    release_notes_fr = ENV["RELEASE_NOTES"].to_s.empty? ?
+      "Nouveau : trajets en voiture avec lieu de collecte et de remise fixes, ou récupération à domicile." :
+      ENV["RELEASE_NOTES"]
+
     deliver(
       app_identifier: APP_IDENTIFIER,
-      app_version: ENV["APP_VERSION"] || "1.1",
+      app_version: app_version,
       skip_screenshots: true,
       skip_binary_upload: true,
       skip_metadata: false,
@@ -122,7 +130,7 @@ platform :ios do
       submit_for_review: true,
       automatic_release: true,
       release_notes: {
-        "fr-FR" => ENV["RELEASE_NOTES"] || "Nouveau : trajets en voiture avec lieu de collecte et de remise fixes, ou récupération à domicile."
+        "fr-FR" => release_notes_fr
       },
       submission_information: {
         add_id_info_uses_idfa: false,
