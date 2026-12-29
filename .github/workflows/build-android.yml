@@ -66,11 +66,16 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: ignore
 
-      - name: Envoyer sur Google Play (piste "internal")
+      # Google impose, pour les nouveaux comptes développeur, un test fermé
+      # (12 testeurs minimum pendant 14 jours) avant de pouvoir demander
+      # l'accès en production : on envoie donc sur la piste "alpha"
+      # (= "Closed testing" / test fermé dans l'interface Play Console),
+      # plutôt que "internal" qui ne compte pas pour cette exigence.
+      - name: Envoyer sur Google Play (piste "Test fermé")
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.barakagp.app
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: internal
+          track: alpha
           status: completed
