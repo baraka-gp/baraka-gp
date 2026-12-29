@@ -4,10 +4,10 @@ on:
   push:
     branches: [claude/new-session-rtyzv8]
     paths:
-      - 'index.html'
-      - 'admin.html'
-      - 'cgu.html'
-      - 'confidentialite.html'
+      # Toute page HTML à la racine (liste explicite ci-avant trop fragile :
+      # un nouveau fichier .html oublié ici ne se déployait jamais, comme ce
+      # fut le cas pour suppression-compte.html).
+      - '*.html'
       - 'firebase-messaging-sw.js'
       - 'firebase.json'
       - '.firebaserc'
